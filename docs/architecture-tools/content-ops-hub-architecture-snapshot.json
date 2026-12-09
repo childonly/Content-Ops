@@ -1,0 +1,270 @@
+{
+  "schema_version": "architecture-snapshot/0.2",
+  "generated_at": "2026-11-19T18:48:23+08:00",
+  "mode": "read_only_local_snapshot",
+  "inputs": {
+    "project_name": "content-ops-hub",
+    "root": "E:\\000 【AI-项目】\\05_社媒运营\\content-ops-hub",
+    "roots": {
+      "root": "E:\\000 【AI-项目】\\05_社媒运营\\content-ops-hub",
+      "server": "C:\\Users\\wml1027\\Doubao\\chats\\2026-11-18\\new-chat-2\\server",
+      "client": "C:\\Users\\wml1027\\Doubao\\chats\\2026-11-18\\new-chat-2\\client"
+    },
+    "interpreter": "C:\\Users\\wml1027\\miniconda3\\python.exe",
+    "html": "E:\\000 【AI-项目】\\05_社媒运营\\content-ops-hub\\docs\\content-ops-hub-architecture-map.html"
+  },
+  "collection_limits": {
+    "bounded": true,
+    "max_files": 2000,
+    "max_size_mb": 20.0,
+    "skip_dirs": [
+      ".cache",
+      ".git",
+      ".screenshots",
+      ".temp",
+      ".trae",
+      ".uploads",
+      ".venv",
+      "__pycache__",
+      "__tests__",
+      "_backup",
+      "assets",
+      "backups",
+      "browser-data",
+      "build",
+      "data",
+      "demo",
+      "dist",
+      "env",
+      "examples",
+      "fixtures",
+      "logs",
+      "node_modules",
+      "site-packages",
+      "test",
+      "tests",
+      "thirdparty",
+      "traecache",
+      "traememory",
+      "vendor",
+      "venv"
+    ]
+  },
+  "interpreter": {
+    "path": "C:\\Users\\wml1027\\miniconda3\\python.exe",
+    "exists": true,
+    "version": "3.13.12",
+    "deps": {}
+  },
+  "node_runtime": {
+    "package_json": "E:\\000 【AI-项目】\\05_社媒运营\\content-ops-hub\\server\\package.json",
+    "exists": true,
+    "deps": {
+      "express": "available",
+      "better-sqlite3": "available",
+      "cors": "available",
+      "helmet": "available",
+      "express-rate-limit": "available",
+      "node-cron": "available",
+      "playwright": "available",
+      "winston": "available",
+      "axios": "available"
+    },
+    "note": null
+  },
+  "entry_scripts": [
+    {
+      "node_entry": "e_server",
+      "node_core": null,
+      "language": "node",
+      "label": "Express 后端入口",
+      "dir": "server",
+      "root": "root",
+      "trigger": "PM2 经 server-launcher.js spawn ts-node 起后端，监听 3100",
+      "status": "available",
+      "files": [
+        {
+          "rel": "src/index.ts",
+          "exists": true,
+          "size_bytes": 2099,
+          "sha256": "0c7fbb2e8c7ed3f02b88eb1b4132f0d9898b9f9ef69751a4e8a3519dfba6b660",
+          "skipped_large": false
+        }
+      ]
+    },
+    {
+      "node_entry": "e_client",
+      "node_core": null,
+      "language": "node",
+      "label": "Vue3 前端入口",
+      "dir": "client",
+      "root": "root",
+      "trigger": "PM2 起 vite dev server，端口 5180",
+      "status": "available",
+      "files": [
+        {
+          "rel": "src/main.ts",
+          "exists": true,
+          "size_bytes": 695,
+          "sha256": "e96a50026416f576ee33053e15f168163ce9d68fa9afb389a4ba7e811d57028b",
+          "skipped_large": false
+        }
+      ]
+    },
+    {
+      "node_entry": null,
+      "node_core": "c_routes",
+      "language": "node",
+      "label": "后端路由组",
+      "dir": "server",
+      "root": "root",
+      "trigger": "HTTP 请求经 app.ts 挂载到 31 个路由",
+      "status": "available",
+      "files": [
+        {
+          "rel": "src/routes/pipeline.routes.ts",
+          "exists": true,
+          "size_bytes": 6522,
+          "sha256": "5bae02757accf92716af1e47040ca41a2349a9c0f39b3b6225b07b10b8602ac5",
+          "skipped_large": false
+        }
+      ]
+    },
+    {
+      "node_entry": null,
+      "node_core": "c_svc",
+      "language": "node",
+      "label": "业务服务编排组",
+      "dir": "server",
+      "root": "root",
+      "trigger": "路由调服务编排流水线/趋势/内容/发布/情报",
+      "status": "available",
+      "files": [
+        {
+          "rel": "src/services/pipeline.service.ts",
+          "exists": true,
+          "size_bytes": 18103,
+          "sha256": "05e02eae09d88b3943e9198d55cf8d6067813dc936ef3185167731b35dbc3548",
+          "skipped_large": false
+        }
+      ]
+    },
+    {
+      "node_entry": null,
+      "node_core": "c_ui",
+      "language": "node",
+      "label": "前端页面组件组",
+      "dir": "client",
+      "root": "root",
+      "trigger": "前端根组件装配视图与组件",
+      "status": "available",
+      "files": [
+        {
+          "rel": "src/App.vue",
+          "exists": true,
+          "size_bytes": 174,
+          "sha256": "1b402e7057b6cc1f1231e26e703437029f2b63274fff919300ac73ee3f3a8cb6",
+          "skipped_large": false
+        }
+      ]
+    }
+  ],
+  "shared_modules": [
+    {
+      "scope": "后端公共件",
+      "node": "s_db",
+      "root": "root",
+      "base_dir": "E:\\000 【AI-项目】\\05_社媒运营\\content-ops-hub\\server",
+      "rel": "src/db/index.ts",
+      "exists": true,
+      "size_bytes": 42567,
+      "sha256": "511a88f2c095cdc9ab966d0a4196d68c80a5fd80a86eeb08e25b85d4f8f88c68",
+      "skipped_large": false
+    },
+    {
+      "scope": "前端 API 件",
+      "node": "s_lib",
+      "root": "root",
+      "base_dir": "E:\\000 【AI-项目】\\05_社媒运营\\content-ops-hub\\client",
+      "rel": "src/api/index.ts",
+      "exists": true,
+      "size_bytes": 56305,
+      "sha256": "e97e2e92c68bb7e23053dcac4e83efc552050b741750eb50b2a3bb6e475ca7d6",
+      "skipped_large": false
+    }
+  ],
+  "scheduler_state": {
+    "state_file": "E:\\000 【AI-项目】\\05_社媒运营\\content-ops-hub",
+    "exists": false,
+    "entries": {},
+    "note": null,
+    "script": "E:\\000 【AI-项目】\\05_社媒运营\\content-ops-hub\\server\\src\\services\\scheduler.service.ts",
+    "scheduler_script_exists": true
+  },
+  "code_counts": {
+    "by_language": {
+      "cjs": 5,
+      "mjs": 1,
+      "js": 7,
+      "ts": 110,
+      "py": 3
+    },
+    "templates": 39,
+    "scanned": 827,
+    "truncated": false
+  },
+  "skill_manifest": null,
+  "engineering": [],
+  "downstream": {
+    "llm": {
+      "label": "多 LLM 提供商链",
+      "status": "external_unknown",
+      "reason": "llm-service 经外部大模型，未配置健康探针，采集器不联网，不判定已连通。"
+    },
+    "tikhub": {
+      "label": "TikHub 社媒 API",
+      "status": "external_unknown",
+      "reason": "tikhub-client 调外部社媒数据 API，无配额/可达探针。"
+    },
+    "platform": {
+      "label": "小红书/YouTube 平台",
+      "status": "external_unknown",
+      "reason": "发布与登录经平台 Playwright/接口，未配置回执探针。"
+    }
+  },
+  "held_back": [
+    {
+      "node": "b_py",
+      "dir": "server/scripts/data/browser-data",
+      "root": "root",
+      "exists": true,
+      "py_count": 0,
+      "scanned": 2000,
+      "by_language": {},
+      "truncated": true,
+      "reason": "Playwright 浏览器 profile 与缓存，不纳入生产骨架。",
+      "status": "held_back"
+    },
+    {
+      "node": "b_py",
+      "dir": "server/src/services/__tests__",
+      "root": "root",
+      "exists": true,
+      "py_count": 0,
+      "scanned": 15,
+      "by_language": {
+        "ts": 15
+      },
+      "truncated": false,
+      "reason": "服务单测，不纳入生产架构。",
+      "status": "held_back"
+    }
+  ],
+  "boundaries": [
+    "本快照不替代运行日志、授权记录、复核结论或正式产物清单。",
+    "骨架节点职责、分组、边方向与坐标为人工评审结论，不由文件扫描反推。",
+    "下游运行态在缺少显式配置、健康探针或运行回执时保持 unknown / not_configured / unreachable，不回退旧状态冒充在线。",
+    "采集器不执行业务流程、不登录外部系统、不发起外部网络请求、不回写任何源文件。",
+    "人工复核人、复核日期、批准范围与告警解除依据只能来自复核记录或人工结论，不自动上线。"
+  ]
+}

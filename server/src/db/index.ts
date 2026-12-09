@@ -3,6 +3,14 @@ import { config } from '../config';
 import { createServiceLogger } from '../utils/logger';
 import path from 'path';
 import fs from 'fs';
+import {
+  backupSqliteDatabase,
+  addAnalyticsProvenance,
+  createNodeJobs,
+  recoverNodeJobs,
+  rotatePreMigrateBackups,
+  SCHEMA_USER_VERSION,
+} from './safety';
 
 const log = createServiceLogger('database');
 
@@ -41,25 +49,39 @@ function addColumnIfMissing(db: Database.Database, table: string, column: string
   }
 }
 
+function isOnDiskSqlitePath(dbPath: string): boolean {
+  return Boolean(dbPath) && dbPath !== ':memory:';
+}
+
+function schemaSnapshotNeeded(db: Database.Database): boolean {
+  const current = db.pragma('user_version', { simple: true }) as number;
+  return current < SCHEMA_USER_VERSION;
+}
+
+function markSchemaCurrent(db: Database.Database): void {
+  db.pragma(`user_version = ${SCHEMA_USER_VERSION}`);
+}
+
 /**
- * 迁移前自动备份数据库。
- *
- * 按照 DATA_PROTECTION_RULES.md 规则，每次执行迁移前必须创建带时间戳的备份。
- * 备份文件命名: {dbPath}.pre-migrate-{timestamp}
- * 备份失败不阻止迁移，但会记录警告。
+ * 仅在 schema 将升高时备份。每次启动都备份会把 data 目录堆满相同副本。
+ * 备份文件命名: {dbPath}.pre-migrate-{timestamp}；成功后只保留最新 3 份。
  */
 function backupDatabaseBeforeMigration(dbPath: string): void {
   try {
-    if (!fs.existsSync(dbPath)) {
-      log.warn('[backup] 数据库文件不存在，跳过迁移前备份');
+    if (!isOnDiskSqlitePath(dbPath) || !fs.existsSync(dbPath)) {
+      log.warn('[backup] 数据库文件不存在或为内存库，跳过迁移前备份');
       return;
     }
     const timestamp = Date.now();
     const backupPath = `${dbPath}.pre-migrate-${timestamp}`;
-    fs.copyFileSync(dbPath, backupPath);
+    backupSqliteDatabase(getDb(), backupPath);
     log.info(`[backup] 迁移前数据库备份完成: ${backupPath}`);
+    const removed = rotatePreMigrateBackups(dbPath);
+    if (removed.length) {
+      log.info(`[backup] 已轮转 ${removed.length} 份超出保留上限的 pre-migrate 备份`);
+    }
   } catch (e) {
-    log.warn(`[backup] 迁移前备份失败(不阻止迁移): ${(e as Error).message}`);
+    throw new Error(`迁移前备份失败，已中止迁移: ${(e as Error).message}`);
   }
 }
 
@@ -79,11 +101,15 @@ function backupDatabaseBeforeMigration(dbPath: string): void {
  * 数据保护: 迁移前自动备份，迁移仅添加列/表/补全空值，绝不删除数据。
  * 详见 DATA_PROTECTION_RULES.md
  */
-export function migrateDb(): void {
+export function migrateDb(backup = true): void {
   // 迁移前备份（数据保护规则要求）
-  backupDatabaseBeforeMigration(config.dbPath);
+  if (backup) backupDatabaseBeforeMigration(config.dbPath);
 
   const db = getDb();
+
+  addAnalyticsProvenance(db);
+  createNodeJobs(db);
+  recoverNodeJobs(db);
 
   // 服务重启后，将上次进程中断留下的 running 运行记录标记为失败，避免界面长期显示“执行中”。
   if ((db.pragma('table_info(business_flow_runs)') as Array<{ name: string }>).length > 0) {
@@ -371,6 +397,9 @@ export function migrateDb(): void {
 
 export function initDb(): void {
   const db = getDb();
+  if (isOnDiskSqlitePath(config.dbPath) && fs.existsSync(config.dbPath) && schemaSnapshotNeeded(db)) {
+    backupDatabaseBeforeMigration(config.dbPath);
+  }
 
   db.exec(`
     -- ============================================================
@@ -815,7 +844,9 @@ export function initDb(): void {
 
   // 先执行字段升级(为已存在的 pipeline_runs 添加新列),
   // 然后再创建索引(索引可能引用新列,如 idx_pipeline_runs_keyword)
-  migrateDb();
+  migrateDb(false);
+  markSchemaCurrent(db);
+  rotatePreMigrateBackups(config.dbPath);
 
   // 创建索引(此时所有列都已存在)
   db.exec(`

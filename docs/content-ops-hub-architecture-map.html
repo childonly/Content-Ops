@@ -1,0 +1,1466 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>content-ops-hub 内容运营中枢</title>
+<style>
+:root{
+  color-scheme:light;
+  --ink:#23364b;--muted:#63758a;--line:#e0e6ed;--paper:#fff;--canvas:#fafbfd;
+  --accent:#28786b;--wash:#edf5f2;
+  --trigger:#60728a;--entry:#5063ba;--core:#287f72;--guard:#39758e;--output:#926c32;--shared:#7a6aa8;--boundary:#9aa5b1;
+}
+*{box-sizing:border-box}
+body{margin:0;background:#f2f4f7;color:var(--ink);font:14px/1.7 "Microsoft YaHei","Noto Sans CJK SC",system-ui,sans-serif}
+button,input{font:inherit}
+button{cursor:pointer;border:1px solid var(--line);border-radius:7px;background:#fff;color:#53677e;padding:7px 11px;white-space:nowrap}
+button:hover{background:#f3f6f9;border-color:#c2ceda}
+button:focus-visible{outline:3px solid #ad833a;outline-offset:3px}
+.document{max-width:1760px;margin:auto;padding:30px 36px 42px}
+.masthead{display:flex;justify-content:space-between;align-items:flex-start;gap:28px;margin-bottom:22px;flex-wrap:wrap}
+.eyebrow{margin:0 0 10px;font-size:11px;letter-spacing:.12em;font-weight:600;color:#63758a}
+h1{font-size:clamp(24px,2.4vw,34px);line-height:1.3;letter-spacing:.035em;margin:0 0 10px;font-weight:700;color:#1f3045}
+.intro{margin:0;color:var(--muted);font-size:12px;max-width:880px}
+.metrics{display:flex;flex-wrap:wrap;gap:7px 21px;margin-top:16px;color:#63758a;font-size:11px}
+.metrics span+span{border-left:1px solid #d8e0e8;padding-left:21px}
+.metrics b{color:#344c65;font-size:16px;font-weight:650;font-variant-numeric:tabular-nums;margin-right:6px}
+.viewer{border:1px solid #dce3eb;background:var(--paper);border-radius:14px;overflow:hidden;box-shadow:0 10px 36px #23364b06}
+.toolbar{padding:14px 18px 12px;background:#fff;border-bottom:1px solid #e2e8ee}
+.tool-row{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.layers{display:flex;flex-wrap:wrap;align-items:center;gap:3px}
+.layers button{font-size:12px;padding:6px 9px;border:1px solid transparent;background:transparent;color:#64758a;border-radius:6px}
+.layers button[data-kind="trigger"]{--tone:var(--trigger);--tint:#f0f3f7}
+.layers button[data-kind="entry"]{--tone:var(--entry);--tint:#eef1fb}
+.layers button[data-kind="core"]{--tone:var(--core);--tint:#ebf5f1}
+.layers button[data-kind="guard"]{--tone:var(--guard);--tint:#edf5f8}
+.layers button[data-kind="output"]{--tone:var(--output);--tint:#f9f3e7}
+.layers button[data-kind="shared"]{--tone:var(--shared);--tint:#f1eef8}
+.layers button[data-kind="boundary"]{--tone:var(--boundary);--tint:#f2f4f6}
+.layer-number{display:inline-block;color:var(--tone,#63758a);font:11px/1.5 Consolas,monospace;margin-right:6px;opacity:.85}
+.layers button[aria-pressed="true"]{background:var(--tint,#263b50);color:var(--tone,white);font-weight:600;border-color:var(--tint,#263b50)}
+.layers button[data-kind="all"]{padding-inline:14px;margin-right:5px}
+.search-wrap{position:relative;display:flex;align-items:center;gap:6px;width:min(100%,316px)}
+.search-wrap input{width:100%;min-width:0;padding:8px 11px;border:1px solid #e0e6ed;border-radius:7px;background:#f8fafc;color:var(--ink);font-size:11px}
+.search-wrap input:focus{background:#fff;border-color:#8faaa6}
+#search-results{position:absolute;z-index:5;left:0;right:0;top:calc(100% + 7px);padding:6px;border:1px solid var(--line);border-radius:9px;background:#fff;box-shadow:0 10px 25px #23364b14;max-height:360px;overflow:auto}
+#search-results[hidden]{display:none}
+.result-item{display:block;width:100%;text-align:left;border:0;white-space:normal;padding:10px;border-radius:5px}
+.result-item strong{display:block;font-size:12px;color:#344c65}
+.result-item small{display:block;overflow-wrap:anywhere;color:var(--muted);font:11px/1.7 Consolas,"Microsoft YaHei",monospace}
+.empty-search{padding:12px;margin:0;color:var(--muted);font-size:12px}
+.hint{font-size:11px;color:#63758a;margin:0}
+.tools{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.zoom-controls{display:flex;align-items:center;border:1px solid var(--line);border-radius:7px;margin-right:7px;overflow:hidden}
+.zoom-controls button{border:0;border-radius:0;padding:6px 9px}
+#zoom-value{min-width:46px;text-align:center;font:600 11px/1.6 Consolas,monospace;color:#344c65}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch}
+.workspace.pane-open{grid-template-columns:minmax(0,1fr) 350px}
+.canvas{height:calc(100svh - 300px);min-height:470px;max-height:1200px;overflow:auto;position:relative;background:var(--canvas);cursor:grab;overscroll-behavior:contain;scrollbar-gutter:stable}
+.canvas.dragging{cursor:grabbing;user-select:none}
+.graph-stage{position:relative;margin:0 auto}
+#architecture-svg{display:block;max-width:none}
+#architecture-svg .node-group{cursor:pointer;outline:none}
+#architecture-svg .node-group text{pointer-events:none;user-select:none}
+#architecture-svg .node-group .card-shell{transition:stroke .15s,stroke-width .15s}
+#architecture-svg .node-group:hover .card-shell,#architecture-svg .node-group:focus .card-shell{stroke:var(--node-accent,#28786b);stroke-width:2.7}
+#architecture-svg .node-group.is-selected .card-shell{stroke:var(--node-accent,#28786b);stroke-width:3.5}
+#architecture-svg .is-dimmed{opacity:.16}
+#architecture-svg .link-group.is-connected polyline{stroke:#5365ae;stroke-width:2.8}
+#architecture-svg .link-group text{paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round}
+#inspector{display:flex;flex-direction:column;border-left:1px solid var(--line);height:calc(100svh - 300px);min-height:470px;max-height:1200px;background:#fcfdfe;--detail-tone:#5063ba}
+#inspector[hidden]{display:none!important}
+.inspector-top{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding:22px 20px 17px;border-bottom:1px solid #e5ebf0;position:relative}
+.inspector-top::before{content:"";position:absolute;left:0;top:22px;width:3px;height:45px;background:var(--detail-tone)}
+.inspector-top small{color:var(--detail-tone);font-size:10px;font-weight:600;letter-spacing:.08em}
+#detail-title{font-size:19px;margin:6px 0 0;line-height:1.45;overflow-wrap:anywhere;color:#263d55}
+#close-inspector{padding:1px 7px;font-size:20px;line-height:1.3;border-color:transparent;color:#748397}
+.detail-content{overflow:auto;padding:0 20px 24px;overscroll-behavior:contain}
+.detail-content h3{font-size:11px;color:#63758a;margin:25px 0 10px;font-weight:600}
+#detail-summary{font-size:13px;margin:19px 0;line-height:1.95;color:#485e75}
+.field-tags{display:flex;flex-wrap:wrap;gap:6px}
+.field-tags code{padding:4px 7px;border:1px solid #e0e7ed;background:#f4f7fa;border-radius:4px;font:11px/1.7 Consolas,"Microsoft YaHei",monospace;color:#4e657d;overflow-wrap:anywhere;max-width:100%}
+#detail-rules{padding-left:16px;font-size:12px;line-height:1.95;margin:0;color:#52677e}
+#detail-rules li+li{margin-top:9px}
+#detail-rules li::marker{color:var(--detail-tone)}
+.relations{display:flex;flex-wrap:wrap;gap:6px}
+.relations button{white-space:normal;text-align:left;font-size:11px;padding:5px 8px;background:#fff}
+.relation-label{margin:9px 0 6px;font-size:10px;color:#63758a}
+.no-relations{font-size:12px;color:var(--muted);margin:0}
+.viewer-footer{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;padding:11px 18px;border-top:1px solid var(--line);background:#fff;font-size:10px;color:#63758a}
+#view-status{font-size:11px;color:#4e647b;font-weight:500}
+.legend{display:flex;align-items:center;flex-wrap:wrap;gap:6px 15px}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.swatch{width:6px;height:6px;border:0;border-radius:2px;display:inline-block}
+section.block{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:20px;margin:18px 0}
+h2{font-size:18px;margin:0 0 12px}
+table{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed}
+th,td{border-bottom:1px solid var(--line);padding:9px 8px;text-align:left;vertical-align:top}
+th{color:var(--muted)}
+code{font-family:Consolas,monospace;font-size:12px;color:#4e677f}
+.note{border-left:4px solid var(--accent);background:var(--wash);padding:12px 14px;border-radius:0 10px 10px 0;margin:12px 0;font-size:13px}
+@media(max-width:1100px){.workspace.pane-open{grid-template-columns:minmax(0,1fr) 310px}.search-wrap{width:290px}}
+@media(max-width:760px){.document{padding:18px 14px 30px}.canvas{height:62svh;min-height:400px}#inspector{height:auto;max-height:68svh;min-height:0;border-left:0;border-top:1px solid var(--line)}.detail-content{max-height:53svh}}
+/* ===== 离线快照层 ===== */
+.snapshot-strip{display:flex;flex-wrap:wrap;gap:8px 18px;margin:0 0 16px;padding:11px 16px;border:1px solid var(--line);border-radius:12px;background:#fff;font-size:11px;color:#63758a}
+.snapshot-strip b{color:#344c65}
+.meta-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:14px}
+.meta-item{border:1px solid var(--line);border-radius:12px;background:#fff;padding:13px;display:flex;flex-direction:column;gap:7px;min-width:0}
+.meta-item b{font-size:13px;color:#263d55}
+.meta-item code{font-size:11px;line-height:1.7;word-break:break-all;background:#f4f7fa;border:1px solid #e0e7ed;border-radius:6px;padding:6px 8px}
+.meta-item span{font-size:12px;color:var(--muted)}
+.meta-item .value{font-size:12px;color:#485e75;line-height:1.8}
+.auto-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}
+.auto-card{border:1px solid var(--line);border-radius:12px;background:#fff;padding:14px;min-width:0}
+.auto-card h3{margin:0 0 8px;font-size:13px;color:#263d55}
+.auto-card ul{margin:0;padding-left:16px;font-size:12px;line-height:1.9;color:#52677e}
+.auto-card li{margin-bottom:5px}
+.badge{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:600;width:fit-content;white-space:nowrap}
+.badge.code{background:#ebf5f1;color:#287f72}.badge.report{background:#f9f3e7;color:#926c32}.badge.manual{background:#eef1fb;color:#5063ba}.badge.external{background:#f6ece5;color:#99613e}.badge.off{background:#f2f4f6;color:#63758a}
+.snapshot-error{margin-top:12px;border:1px solid #e8b4a8;background:#fbeeeb;border-left:4px solid #b95340;color:#8a3a2c;border-radius:0 10px 10px 0;padding:11px 14px;font-size:12px;line-height:1.8}
+/* ===== 分层卡片总览 ===== */
+.grouped-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin-top:14px}
+.g-col{border:1px solid var(--line);border-radius:12px;background:#fff;padding:11px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.g-col-head{font-size:11px;font-weight:600;letter-spacing:.04em;color:var(--muted);padding-bottom:6px;border-bottom:1px solid #eef2f6}
+.g-node-btn{display:block;width:100%;text-align:left;border:1px solid #e6ecf2;background:#fbfcfe;border-radius:9px;padding:8px 9px;cursor:pointer}
+.g-node-btn:hover{background:#f3f7f9;border-color:#c2ceda}
+.g-node-btn .gt{font-size:12px;font-weight:600;color:#263d55;line-height:1.4}
+.g-node-btn .gs{font-size:10.5px;color:var(--muted);font-family:Consolas,monospace;word-break:break-all}
+.g-arrow{display:none}
+/* ===== 主流程显式链 ===== */
+.chain-flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:6px;margin-top:14px}
+.chain-flow .step{flex:1 1 150px;border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:11px;background:#fff;padding:11px 12px;display:flex;flex-direction:column;gap:5px;min-width:140px;cursor:pointer;text-align:left}
+.chain-flow .step:hover{background:#f4f8f6}
+.chain-flow .step b{font-size:12.5px;color:#263d55}
+.chain-flow .step span{font-size:11px;color:var(--muted);line-height:1.7}
+.chain-flow .arrow{align-self:center;color:#9aa5b1;font-size:15px}
+/* ===== 分类表 ===== */
+.collect-legend{display:flex;flex-wrap:wrap;gap:6px 15px;margin:10px 0 0;font-size:12px;color:var(--muted)}
+.collect-legend span{display:inline-flex;align-items:center;gap:6px}
+.collect-legend i{width:9px;height:9px;border-radius:3px;display:inline-block}
+@media(max-width:1100px){.meta-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.auto-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.grouped-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:760px){.meta-grid,.auto-grid{grid-template-columns:1fr}.grouped-grid{grid-template-columns:1fr}.chain-flow .arrow{display:none}}
+@media print{body{background:#fff}.document{max-width:none;padding:0}.toolbar,#inspector,.viewer-footer,.metrics,.intro,#snapshot-panel,.g-node-btn,.chain-flow .step{display:none!important}.canvas{height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important}.graph-stage,#architecture-svg{width:100%!important;height:auto!important;margin:0!important}#architecture-svg .is-dimmed{opacity:1!important}}
+</style>
+</head>
+<body>
+<div class="document">
+  <div class="masthead">
+    <div>
+      <p class="eyebrow">npm workspaces + PM2 · Express 后端 3100 + Vue3 前端 5180 · 趋势→研究→生成→发布→追踪闭环</p>
+      <h1>流程与代码关系图</h1>
+      <p class="intro">三项目合并（xhs-auto-pipeline + social-radar + 内容运营基座）的一站式内容运营平台。PM2 编排两进程：后端经 server-launcher.js spawn ts-node 起 Express/TS（3100），31 个路由调约 40 个服务编排流水线、趋势、标签、内容、发布与情报；前端 Vite + Vue3/Element Plus/Pinia（5180），页面组件经 api/index.ts 调后端。Python 转录/发布脚本与外部 LLM/TikHub/平台为旁支。</p>
+      <div class="metrics">
+        <span><b>31</b>后端路由</span>
+        <span><b>40</b>后端服务</span>
+        <span><b>3100</b>后端端口</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="snapshot-strip" aria-label="快照口径">
+    <span><b>人工静态骨架</b> · 5 层 / 10 节点 / 10 边</span>
+    <span>状态采集：入口与核心脚本、解释器依赖、公共模块、调度状态</span>
+    <span>下游运行态：未配置探针 / 待核实，不冒充在线</span>
+    <span>本图不替代运行日志、授权记录或人工复核结论</span>
+  </div>
+
+  <section class="block" id="snapshot-panel" hidden aria-label="离线快照本地消费摘要">
+    <h2>离线快照摘要（内嵌 JSON 本地解析）</h2>
+    <p class="path-note" style="margin:0 0 12px;font-size:12px;color:var(--muted)">本面板只读取页面内嵌的 <code>architecture-snapshot</code> JSON；不发起网络请求、不做定时刷新。快照缺失或字段不完整时保留错误提示，不回退旧静态数字冒充新快照。下游在缺少显式配置、健康探针或运行回执时显示 unknown / not_configured / unreachable。</p>
+    <div class="meta-grid">
+      <div class="meta-item"><b>生成时间 / 模式</b><span id="snapshot-meta">等待内嵌快照解析</span></div>
+      <div class="meta-item"><b>解释器与依赖</b><span id="snapshot-scale">等待内嵌快照解析</span></div>
+      <div class="meta-item"><b>调度状态时间戳</b><span id="snapshot-sched">等待内嵌快照解析</span></div>
+      <div class="meta-item"><b>快照边界口径</b><span id="snapshot-boundary">等待内嵌快照解析</span></div>
+    </div>
+    <div class="auto-grid">
+      <div class="auto-card">
+        <h3>入口 / 核心脚本只读状态</h3>
+        <ul id="snapshot-entries"><li>等待内嵌快照解析</li></ul>
+      </div>
+      <div class="auto-card">
+        <h3>下游离线状态</h3>
+        <ul id="snapshot-downstream"><li>等待内嵌快照解析</li></ul>
+      </div>
+      <div class="auto-card">
+        <h3>暂缓专项（不纳入主线自动化）</h3>
+        <ul id="snapshot-held"><li>等待内嵌快照解析</li></ul>
+      </div>
+    </div>
+    <div class="snapshot-error" id="snapshot-error" hidden></div>
+  </section>
+
+  <section class="block">
+    <h2>分层卡片总览（人工静态骨架）</h2>
+    <p class="path-note" style="margin:0 0 12px;font-size:12px;color:var(--muted)">列归属、节点分组与阅读顺序为架构评审结论，不由文件扫描反推；点击卡片联动右侧交互总图定位节点。状态徽章来自只读快照，骨架关系本身保持静态人工维护。</p>
+    <div class="grouped-grid" id="grouped-grid">
+      <div class="g-col" data-layer="trigger"><div class="g-col-head">01 触发</div></div>
+      <div class="g-col" data-layer="entry"><div class="g-col-head">02 入口脚本</div></div>
+      <div class="g-col" data-layer="core"><div class="g-col-head">03 规则核心</div></div>
+      <div class="g-col" data-layer="guard"><div class="g-col-head">04 防护门禁</div></div>
+      <div class="g-col" data-layer="output"><div class="g-col-head">05 产物通知</div></div>
+      <div class="g-col" data-layer="shared"><div class="g-col-head">06 公共层</div></div>
+      <div class="g-col" data-layer="boundary"><div class="g-col-head">07 旁支边界</div></div>
+    </div>
+  </section>
+
+  <div class="viewer">
+    <div class="toolbar">
+      <div class="tool-row">
+        <div class="layers" id="layer-bar">
+          <button type="button" data-kind="all" aria-pressed="true">全部</button>
+          <button type="button" data-kind="trigger" aria-pressed="false"><span class="layer-number">01</span>触发</button>
+          <button type="button" data-kind="entry" aria-pressed="false"><span class="layer-number">02</span>入口脚本</button>
+          <button type="button" data-kind="core" aria-pressed="false"><span class="layer-number">03</span>规则核心</button>
+          <button type="button" data-kind="guard" aria-pressed="false"><span class="layer-number">04</span>防护门禁</button>
+          <button type="button" data-kind="output" aria-pressed="false"><span class="layer-number">05</span>产物通知</button>
+          <button type="button" data-kind="shared" aria-pressed="false"><span class="layer-number">06</span>公共层</button>
+          <button type="button" data-kind="boundary" aria-pressed="false"><span class="layer-number">07</span>旁支边界</button>
+        </div>
+        <div class="search-wrap">
+          <input type="search" id="module-search" placeholder="搜索模块、命令或代码名称" aria-label="搜索模块、命令或代码名称" autocomplete="off" aria-controls="search-results">
+          <button type="button" id="clear-search">清除</button>
+          <div id="search-results" role="region" aria-label="搜索结果" hidden></div>
+        </div>
+      </div>
+      <div class="tool-row">
+        <p class="hint">拖拽平移 · 滚轮缩放 · 点击节点看详情与关联</p>
+        <div class="tools">
+          <div class="zoom-controls">
+            <button type="button" id="zoom-out" aria-label="缩小">−</button>
+            <span id="zoom-value">100%</span>
+            <button type="button" id="zoom-in" aria-label="放大">＋</button>
+          </div>
+          <button type="button" id="zoom-reset">复位视图</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="workspace" id="workspace">
+      <div class="canvas" id="canvas">
+        <div class="graph-stage" id="graph-stage">
+          <svg id="architecture-svg" width="1680" height="1060" viewBox="0 0 1680 1060" role="img" aria-label="content-ops-hub 内容运营中枢架构关系图"></svg>
+        </div>
+      </div>
+      <aside id="inspector" aria-labelledby="detail-title" hidden>
+        <div class="inspector-top">
+          <div>
+            <small id="detail-kind"></small>
+            <h2 id="detail-title"></h2>
+          </div>
+          <button type="button" id="close-inspector" aria-label="关闭模块详情">×</button>
+        </div>
+        <div class="detail-content">
+          <p id="detail-summary"></p>
+          <h3>脚本 / 路径 / 命令</h3>
+          <div class="field-tags" id="detail-fields"></div>
+          <h3>规则与边界</h3>
+          <ul id="detail-rules"></ul>
+          <h3>关联节点</h3>
+          <div class="relations" id="detail-relations"></div>
+        </div>
+      </aside>
+    </div>
+
+    <div class="viewer-footer">
+      <span id="view-status">全部节点可见</span>
+      <div class="legend" id="legend"></div>
+    </div>
+  </div>
+
+  <section class="block" data-node="e,_,s,e,r,v,e,r,,,c,_,r,o,u,t,e,s,,,c,_,s,v,c,,,s,_,d,b">
+    <h2>主流程显式链</h2>
+    <p class="path-note" style="margin:0 0 6px;font-size:12px;color:var(--muted)">PM2 起后端 → app.ts 挂载路由 → 服务组编排流水线 → 读写 SQLite；前端经代理取数渲染。</p>
+    <div class="chain-flow">
+      <button type="button" class="step" data-node="e_server"><b>① 后端入口</b><span>Express 装配 3100。</span></button>
+      <span class="arrow">→</span>
+      <button type="button" class="step" data-node="c_routes"><b>② 路由组</b><span>31 路由分发。</span></button>
+      <span class="arrow">→</span>
+      <button type="button" class="step" data-node="c_svc"><b>③ 服务编排组</b><span>流水线/趋势/内容/发布/情报。</span></button>
+      <span class="arrow">→</span>
+      <button type="button" class="step" data-node="s_db"><b>④ 数据库公共件</b><span>SQLite 11 张表。</span></button>
+    </div>
+  </section>
+
+  <section class="block">
+    <h2>分层说明</h2>
+    <table>
+      <colgroup><col style="width:16%"><col style="width:30%"><col style="width:54%"></colgroup>
+      <thead><tr><th>层</th><th>职责</th><th>口径</th></tr></thead>
+      <tbody>
+        <tr><td>触发</td><td>PM2 ecosystem 两进程：后端 server-launcher.js spawn ts-node；前端 vite --port 5180</td><td>PM2 守护 + 开机 VBS 自恢复；node-cron 流水线调度。</td></tr>
+        <tr><td>入口脚本</td><td>server-launcher.js · server/src/index.ts · client/src/main.ts</td><td>后端 launcher→入口，前端 vite 双入口。</td></tr>
+        <tr><td>规则核心</td><td>routes · services · views/components</td><td>流水线阶段、匹配、发布与组件口径固化在代码。</td></tr>
+        <tr><td>公共层</td><td>db · config · utils · client api/index.ts</td><td>数据库初始化、配置、日志/桥接工具与前端接口封装。</td></tr>
+        <tr><td>旁支边界</td><td>Python 子进程 · 外部 LLM/TikHub/社媒平台</td><td>外部模型、数据 API 与平台发布，采集器不联网。</td></tr>
+      </tbody>
+    </table>
+    <p class="note">PM2 双端编排范式：后端 launcher→入口→路由→服务组，前端 vite→页面组件；数据库/配置/工具与 API 封装为公共层；Python 子进程与外部模型/平台为旁支。</p>
+  </section>
+
+  <section class="block">
+    <h2>职责边界（归属方 / 承担 / 不承担）</h2>
+    <table>
+      <colgroup><col style="width:18%"><col style="width:41%"><col style="width:41%"></colgroup>
+      <thead><tr><th>归属方</th><th>承担内容</th><th>不承担 / 边界</th></tr></thead>
+      <tbody>
+        <tr><td>PM2 编排触发</td><td>ecosystem.config.cjs 两 app：content-ops-hub 经 server-launcher.js child_process.spawn 起 ts-node（非 ts-node-dev，消除文件监听，避免误杀 Python 转录子进程）；content-ops-hub-frontend 起 vite --port 5180 --host；pm2-watchdog.ps1 守护，VBS 开机自恢复。</td><td>进程编排层。</td></tr>
+        <tr><td>后端入口</td><td>server/src/index.ts：createApp 装配，config.port=3100，启动 pipelineScheduler、xhs-login 登录监控，/health 健康检查；app.ts 挂 helmet/限流/cors/路由中间件。</td><td>入口层。</td></tr>
+        <tr><td>前端入口</td><td>client/src/main.ts：挂载 Vue3 应用，装配 App 根组件；vite 5180 代理后端 3100。</td><td>入口层。</td></tr>
+        <tr><td>后端路由组</td><td>server/src/routes 31 个 *.routes.ts：pipeline/pipeline-enhancer/project-workflow/content/template/hashtag/trend/radar/analytics/comments-analysis/chat/brainstorming/publish/media-download/image-studio/video-studio/video-alchemist/memory/skill/proxy/admin/service-status/transcriber/xhs*/youtube-data 等。</td><td>规则核心。</td></tr>
+        <tr><td>业务服务编排组</td><td>server/src/services 约 40 个 *.service.ts：pipeline 流水线阶段推进、scheduler node-cron 调度、llm-service 多提供商链、trend/hashtag/content/publish/radar-*/xhs-*/youtube-data/media-download/image-generation/video-*/memory-enhancer 等；card-render 子目录。</td><td>规则核心。</td></tr>
+        <tr><td>前端页面组件组</td><td>client/src/views：Dashboard 流程图首页、TrendResearch/HashtagResearch/ContentStudio/PublishQueue/Analytics/PipelineView/XhsPipelineView/DraftReview/RadarView；components 卡片/流程图节点/信息卡；router 与 Pinia stores。</td><td>规则核心。</td></tr>
+        <tr><td>数据库与后端工具</td><td>server/src/db/index.ts 初始化 SQLite 11 张表；config/index.ts 读环境变量；utils：logger winston、skill-bridge Trae 技能桥接、constants 共享常量。</td><td>公共复用。</td></tr>
+        <tr><td>前端 API 件</td><td>client/src/api/index.ts：Axios 封装后端接口调用。</td><td>公共复用。</td></tr>
+        <tr><td>Python 子进程旁支</td><td>server/scripts/python：transcribe.py 转录、custom_publish.py 长文发布修复、xhs-search-edge.py Playwright 搜索回退；由后端服务 spawn 调用。</td><td>旁支子进程。</td></tr>
+        <tr><td>外部依赖旁支</td><td>llm-service 多 LLM 提供商链；tikhub-client 社媒数据 API；小红书/YouTube 登录与发布经 Playwright/平台接口；未配置健康探针，采集器不联网。</td><td>外部旁支。</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="block">
+    <h2>分层架构与源码锚点</h2>
+    <table>
+      <colgroup><col style="width:15%"><col style="width:27%"><col style="width:28%"><col style="width:30%"></colgroup>
+      <thead><tr><th>层</th><th>主要模块 / 命令</th><th>输入 → 输出</th><th>边界与源码锚点</th></tr></thead>
+      <tbody>
+        <tr><td>PM2 配置</td><td><code>ecosystem.config.cjs</code></td><td>两进程编排。</td><td>触发。</td></tr>
+        <tr><td>后端 launcher</td><td><code>server-launcher.js</code></td><td>spawn ts-node 起后端。</td><td>入口。</td></tr>
+        <tr><td>后端入口</td><td><code>server/src/index.ts</code></td><td>Express 装配 3100。</td><td>入口。</td></tr>
+        <tr><td>前端入口</td><td><code>client/src/main.ts</code></td><td>Vue3 挂载。</td><td>入口。</td></tr>
+        <tr><td>路由代表</td><td><code>server/src/routes/pipeline.routes.ts</code></td><td>流水线路由。</td><td>核心。</td></tr>
+        <tr><td>流水线服务</td><td><code>server/src/services/pipeline.service.ts</code></td><td>阶段推进编排。</td><td>核心。</td></tr>
+        <tr><td>调度器</td><td><code>server/src/services/scheduler.service.ts</code></td><td>node-cron 调度。</td><td>核心。</td></tr>
+        <tr><td>前端视图</td><td><code>client/src/App.vue</code></td><td>根组件装配。</td><td>核心。</td></tr>
+        <tr><td>数据库</td><td><code>server/src/db/index.ts</code></td><td>SQLite 初始化。</td><td>公共。</td></tr>
+        <tr><td>日志工具</td><td><code>server/src/utils/logger.ts</code></td><td>Winston 日志。</td><td>公共。</td></tr>
+        <tr><td>前端 API</td><td><code>client/src/api/index.ts</code></td><td>Axios 封装。</td><td>公共。</td></tr>
+        <tr><td>转录脚本</td><td><code>server/scripts/python/transcribe.py</code></td><td>Python 转录子进程。</td><td>旁支。</td></tr>
+        <tr><td>LLM 件</td><td><code>server/src/services/llm-service.ts</code></td><td>多提供商链。</td><td>旁支。</td></tr>
+        <tr><td>TikHub 件</td><td><code>server/src/services/tikhub-client.ts</code></td><td>社媒数据客户端。</td><td>旁支。</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="block">
+    <h2>状态口径：哪些可刷新，哪些保持静态人工维护</h2>
+    <div class="collect-legend">
+      <span><i style="background:#287f72"></i>可由只读采集器刷新</span>
+      <span><i style="background:#926c32"></i>条件可行：需探针或运行回执</span>
+      <span><i style="background:#5063ba"></i>静态人工维护</span>
+    </div>
+    <table style="margin-top:12px">
+      <colgroup><col style="width:20%"><col style="width:40%"><col style="width:40%"></colgroup>
+      <thead><tr><th>类别</th><th>具体内容</th><th>边界 / 不能自动上线的部分</th></tr></thead>
+      <tbody>
+        <tr><td><span class="badge code">可采集刷新</span></td><td>双端入口/路由/服务/页面/公共件就位、大小/哈希；Node 依赖对照根 node_modules（workspaces 提升），express/better-sqlite3/cors/helmet/rate-limit/node-cron/playwright/winston/axios 均 available。</td><td>采集器只读扫描，不启动 PM2 双端、不 spawn Python、不调外部平台、不联网、不回写源文件。</td></tr>
+        <tr><td><span class="badge report">条件可行探针</span></td><td>双端可达性、LLM/TikHub 配额、平台登录与发布回执、调度最近运行时间；须先有健康探针或运行日志。</td><td>无探针保持 external_unknown/not_configured，不冒充在线。</td></tr>
+        <tr><td><span class="badge manual">静态人工维护</span></td><td>三项目合并后的模块归属、路由/服务分组、边方向、坐标与卡片解释；运营与发布结论以人工复核为准。</td><td>平台数据与生成内容不替代人工判断。</td></tr>
+      </tbody>
+    </table>
+    <p class="note">更新方式：离线单文件——采集器（双端入口/路由/服务/页面/公共件就位、Node 依赖对照根 node_modules）→ <code>content-ops-hub-architecture-snapshot.json</code> → schema 校验 → 注入 HTML。</p>
+  </section>
+</div>
+
+<script type="application/json" id="architecture-data">
+{
+  "graph": {
+    "width": 1680,
+    "height": 1060,
+    "nodes": [
+      {
+        "id": "t_pm2",
+        "title": "PM2 编排触发",
+        "ref": "ecosystem.config.cjs",
+        "kind": "trigger",
+        "x": 560,
+        "y": 40,
+        "w": 280,
+        "h": 80,
+        "tone": "#60728a",
+        "lines": [
+          "后端 3100 · 前端 5180 · watchdog 守护"
+        ]
+      },
+      {
+        "id": "e_server",
+        "title": "Express 后端入口",
+        "ref": "server/src/index.ts",
+        "kind": "entry",
+        "x": 120,
+        "y": 150,
+        "w": 300,
+        "h": 84,
+        "tone": "#5063ba",
+        "lines": [
+          "launcher spawn ts-node · 3100"
+        ]
+      },
+      {
+        "id": "e_client",
+        "title": "Vue3 前端入口",
+        "ref": "client/src/main.ts",
+        "kind": "entry",
+        "x": 940,
+        "y": 150,
+        "w": 300,
+        "h": 84,
+        "tone": "#5063ba",
+        "lines": [
+          "vite 5180 · 代理后端"
+        ]
+      },
+      {
+        "id": "c_routes",
+        "title": "后端路由组",
+        "ref": "server/src/routes/pipeline.routes.ts",
+        "kind": "core",
+        "x": 120,
+        "y": 280,
+        "w": 300,
+        "h": 84,
+        "tone": "#287f72",
+        "lines": [
+          "31 路由 · 流水线/趋势/内容/情报"
+        ]
+      },
+      {
+        "id": "c_ui",
+        "title": "前端页面组件组",
+        "ref": "client/src/App.vue",
+        "kind": "core",
+        "x": 940,
+        "y": 280,
+        "w": 300,
+        "h": 84,
+        "tone": "#287f72",
+        "lines": [
+          "视图 · 流程图节点 · 卡片"
+        ]
+      },
+      {
+        "id": "c_svc",
+        "title": "业务服务编排组",
+        "ref": "server/src/services/pipeline.service.ts",
+        "kind": "core",
+        "x": 120,
+        "y": 410,
+        "w": 300,
+        "h": 84,
+        "tone": "#287f72",
+        "lines": [
+          "约 40 服务 · 阶段推进 · 调度"
+        ]
+      },
+      {
+        "id": "s_db",
+        "title": "数据库与后端工具",
+        "ref": "server/src/db/index.ts",
+        "kind": "shared",
+        "x": 520,
+        "y": 410,
+        "w": 280,
+        "h": 84,
+        "tone": "#7a6aa8",
+        "lines": [
+          "SQLite 11 表 · 配置 · 日志/桥接"
+        ]
+      },
+      {
+        "id": "s_lib",
+        "title": "前端 API 件",
+        "ref": "client/src/api/index.ts",
+        "kind": "shared",
+        "x": 940,
+        "y": 410,
+        "w": 300,
+        "h": 84,
+        "tone": "#7a6aa8",
+        "lines": [
+          "Axios 类型化封装"
+        ]
+      },
+      {
+        "id": "b_py",
+        "title": "Python 子进程旁支",
+        "ref": "server/scripts/python/transcribe.py",
+        "kind": "boundary",
+        "x": 120,
+        "y": 540,
+        "w": 300,
+        "h": 84,
+        "tone": "#9aa5b1",
+        "lines": [
+          "转录 · 长文发布 · 搜索回退"
+        ]
+      },
+      {
+        "id": "b_ext",
+        "title": "外部模型/平台",
+        "ref": "server/src/services/llm-service.ts",
+        "kind": "boundary",
+        "x": 520,
+        "y": 540,
+        "w": 280,
+        "h": 84,
+        "tone": "#9aa5b1",
+        "lines": [
+          "LLM · TikHub · 小红书/YouTube"
+        ]
+      }
+    ],
+    "edges": [
+      {
+        "from": "t_pm2",
+        "to": "e_server",
+        "label": "起后端进程"
+      },
+      {
+        "from": "t_pm2",
+        "to": "e_client",
+        "label": "起前端进程"
+      },
+      {
+        "from": "e_server",
+        "to": "c_routes",
+        "label": "挂载路由"
+      },
+      {
+        "from": "e_client",
+        "to": "c_ui",
+        "label": "装配组件"
+      },
+      {
+        "from": "e_client",
+        "to": "e_server",
+        "label": "HTTP 调后端"
+      },
+      {
+        "from": "c_routes",
+        "to": "c_svc",
+        "label": "调服务编排"
+      },
+      {
+        "from": "c_ui",
+        "to": "s_lib",
+        "label": "经 API 件"
+      },
+      {
+        "from": "c_svc",
+        "to": "s_db",
+        "label": "读写库/用工具"
+      },
+      {
+        "from": "c_svc",
+        "to": "b_py",
+        "label": "spawn Python"
+      },
+      {
+        "from": "c_svc",
+        "to": "b_ext",
+        "label": "调外部依赖"
+      }
+    ]
+  },
+  "details": {
+    "t_pm2": {
+      "owner": "触发层",
+      "summary": "ecosystem.config.cjs 两 app：后端经 server-launcher.js spawn ts-node（非 ts-node-dev，消除监听避免误杀 Python 子进程）；前端 vite 5180；watchdog 守护，VBS 开机自恢复。",
+      "fields": [
+        "ecosystem.config.cjs",
+        "server-launcher.js",
+        "pm2-watchdog.ps1"
+      ],
+      "rules": [
+        "PM2 进程编排"
+      ]
+    },
+    "e_server": {
+      "owner": "入口层",
+      "summary": "server/src/index.ts：createApp 装配，监听 3100，启动 pipelineScheduler 与 xhs-login 监控，/health 健康检查；app.ts 挂 helmet/限流/cors/路由中间件。",
+      "fields": [
+        "server/src/index.ts",
+        "server/src/app.ts",
+        "server/src/config/index.ts"
+      ],
+      "rules": [
+        "后端入口"
+      ]
+    },
+    "e_client": {
+      "owner": "入口层",
+      "summary": "client/src/main.ts 挂载 Vue3 应用，装配 App 根组件；vite 5180 代理后端 3100。",
+      "fields": [
+        "client/src/main.ts",
+        "client/src/App.vue"
+      ],
+      "rules": [
+        "前端入口"
+      ]
+    },
+    "c_routes": {
+      "owner": "核心层",
+      "summary": "31 个 *.routes.ts 覆盖流水线、趋势、标签、内容、模板、发布、情报、分析、评论、聊天、头脑风暴、媒体下载、图像/视频工作室、记忆、技能、代理、管理、状态、转录、小红书与 YouTube 数据等。",
+      "fields": [
+        "server/src/routes/pipeline.routes.ts",
+        "server/src/routes/trend.routes.ts",
+        "server/src/routes/xhs.routes.ts"
+      ],
+      "rules": [
+        "路由只做参数校验与响应"
+      ]
+    },
+    "c_ui": {
+      "owner": "核心层",
+      "summary": "views 10 页面：Dashboard 流程图首页、趋势/标签研究、内容工作室、发布队列、数据分析、流水线/小红书流水线、草稿审核、情报中心；components 卡片与流程图节点；router 与 Pinia stores。",
+      "fields": [
+        "client/src/App.vue",
+        "client/src/router/index.ts",
+        "client/src/stores/app.ts"
+      ],
+      "rules": [
+        "组件口径固化在代码"
+      ]
+    },
+    "c_svc": {
+      "owner": "核心层",
+      "summary": "约 40 个 *.service.ts：pipeline 阶段推进、scheduler node-cron 调度、llm-service 多提供商链、trend/hashtag/content/publish/radar-*/xhs-*/youtube-data/media-download/image-generation/video-*/memory-enhancer 等；card-render 子目录。",
+      "fields": [
+        "server/src/services/pipeline.service.ts",
+        "server/src/services/scheduler.service.ts",
+        "server/src/services/llm-service.ts",
+        "server/src/services/xhs-login.service.ts"
+      ],
+      "rules": [
+        "业务编排由服务层承载"
+      ]
+    },
+    "s_db": {
+      "owner": "公共层",
+      "summary": "db/index.ts 初始化 SQLite 11 张表；config/index.ts 读环境变量；utils：logger winston、skill-bridge Trae 技能桥接、constants 共享常量。",
+      "fields": [
+        "server/src/db/index.ts",
+        "server/src/utils/logger.ts",
+        "server/src/utils/skill-bridge.ts"
+      ],
+      "rules": [
+        "公共复用"
+      ]
+    },
+    "s_lib": {
+      "owner": "公共层",
+      "summary": "client/src/api/index.ts 用 Axios 类型化封装后端接口调用。",
+      "fields": [
+        "client/src/api/index.ts"
+      ],
+      "rules": [
+        "前端复用"
+      ]
+    },
+    "b_py": {
+      "owner": "旁支边界",
+      "summary": "server/scripts/python：transcribe.py 转录、custom_publish.py 长文发布修复、xhs-search-edge.py Playwright 搜索回退；由后端服务 spawn 调用。",
+      "fields": [
+        "server/scripts/python/transcribe.py",
+        "server/scripts/python/custom_publish.py",
+        "server/scripts/python/xhs-search-edge.py"
+      ],
+      "rules": [
+        "子进程旁支，不并入主请求链路"
+      ]
+    },
+    "b_ext": {
+      "owner": "外部边界",
+      "summary": "llm-service 多 LLM 提供商链；tikhub-client 社媒数据 API；小红书/YouTube 登录与发布经 Playwright/平台接口；未配置健康探针，采集器不联网访问。",
+      "fields": [
+        "server/src/services/llm-service.ts",
+        "server/src/services/tikhub-client.ts"
+      ],
+      "rules": [
+        "外部依赖旁支，不冒充在线"
+      ]
+    }
+  }
+}
+</script>
+<script type="application/json" id="architecture-snapshot">
+{
+  "schema_version": "architecture-snapshot/0.2",
+  "generated_at": "2026-11-19T18:48:23+08:00",
+  "mode": "read_only_local_snapshot",
+  "inputs": {
+    "project_name": "content-ops-hub",
+    "root": "E:\\000 【AI-项目】\\05_社媒运营\\content-ops-hub",
+    "roots": {
+      "root": "E:\\000 【AI-项目】\\05_社媒运营\\content-ops-hub",
+      "server": "C:\\Users\\wml1027\\Doubao\\chats\\2026-11-18\\new-chat-2\\server",
+      "client": "C:\\Users\\wml1027\\Doubao\\chats\\2026-11-18\\new-chat-2\\client"
+    },
+    "interpreter": "C:\\Users\\wml1027\\miniconda3\\python.exe",
+    "html": "E:\\000 【AI-项目】\\05_社媒运营\\content-ops-hub\\docs\\content-ops-hub-architecture-map.html"
+  },
+  "collection_limits": {
+    "bounded": true,
+    "max_files": 2000,
+    "max_size_mb": 20.0,
+    "skip_dirs": [
+      ".cache",
+      ".git",
+      ".screenshots",
+      ".temp",
+      ".trae",
+      ".uploads",
+      ".venv",
+      "__pycache__",
+      "__tests__",
+      "_backup",
+      "assets",
+      "backups",
+      "browser-data",
+      "build",
+      "data",
+      "demo",
+      "dist",
+      "env",
+      "examples",
+      "fixtures",
+      "logs",
+      "node_modules",
+      "site-packages",
+      "test",
+      "tests",
+      "thirdparty",
+      "traecache",
+      "traememory",
+      "vendor",
+      "venv"
+    ]
+  },
+  "interpreter": {
+    "path": "C:\\Users\\wml1027\\miniconda3\\python.exe",
+    "exists": true,
+    "version": "3.13.12",
+    "deps": {}
+  },
+  "node_runtime": {
+    "package_json": "E:\\000 【AI-项目】\\05_社媒运营\\content-ops-hub\\server\\package.json",
+    "exists": true,
+    "deps": {
+      "express": "available",
+      "better-sqlite3": "available",
+      "cors": "available",
+      "helmet": "available",
+      "express-rate-limit": "available",
+      "node-cron": "available",
+      "playwright": "available",
+      "winston": "available",
+      "axios": "available"
+    },
+    "note": null
+  },
+  "entry_scripts": [
+    {
+      "node_entry": "e_server",
+      "node_core": null,
+      "language": "node",
+      "label": "Express 后端入口",
+      "dir": "server",
+      "root": "root",
+      "trigger": "PM2 经 server-launcher.js spawn ts-node 起后端，监听 3100",
+      "status": "available",
+      "files": [
+        {
+          "rel": "src/index.ts",
+          "exists": true,
+          "size_bytes": 2099,
+          "sha256": "0c7fbb2e8c7ed3f02b88eb1b4132f0d9898b9f9ef69751a4e8a3519dfba6b660",
+          "skipped_large": false
+        }
+      ]
+    },
+    {
+      "node_entry": "e_client",
+      "node_core": null,
+      "language": "node",
+      "label": "Vue3 前端入口",
+      "dir": "client",
+      "root": "root",
+      "trigger": "PM2 起 vite dev server，端口 5180",
+      "status": "available",
+      "files": [
+        {
+          "rel": "src/main.ts",
+          "exists": true,
+          "size_bytes": 695,
+          "sha256": "e96a50026416f576ee33053e15f168163ce9d68fa9afb389a4ba7e811d57028b",
+          "skipped_large": false
+        }
+      ]
+    },
+    {
+      "node_entry": null,
+      "node_core": "c_routes",
+      "language": "node",
+      "label": "后端路由组",
+      "dir": "server",
+      "root": "root",
+      "trigger": "HTTP 请求经 app.ts 挂载到 31 个路由",
+      "status": "available",
+      "files": [
+        {
+          "rel": "src/routes/pipeline.routes.ts",
+          "exists": true,
+          "size_bytes": 6522,
+          "sha256": "5bae02757accf92716af1e47040ca41a2349a9c0f39b3b6225b07b10b8602ac5",
+          "skipped_large": false
+        }
+      ]
+    },
+    {
+      "node_entry": null,
+      "node_core": "c_svc",
+      "language": "node",
+      "label": "业务服务编排组",
+      "dir": "server",
+      "root": "root",
+      "trigger": "路由调服务编排流水线/趋势/内容/发布/情报",
+      "status": "available",
+      "files": [
+        {
+          "rel": "src/services/pipeline.service.ts",
+          "exists": true,
+          "size_bytes": 18103,
+          "sha256": "05e02eae09d88b3943e9198d55cf8d6067813dc936ef3185167731b35dbc3548",
+          "skipped_large": false
+        }
+      ]
+    },
+    {
+      "node_entry": null,
+      "node_core": "c_ui",
+      "language": "node",
+      "label": "前端页面组件组",
+      "dir": "client",
+      "root": "root",
+      "trigger": "前端根组件装配视图与组件",
+      "status": "available",
+      "files": [
+        {
+          "rel": "src/App.vue",
+          "exists": true,
+          "size_bytes": 174,
+          "sha256": "1b402e7057b6cc1f1231e26e703437029f2b63274fff919300ac73ee3f3a8cb6",
+          "skipped_large": false
+        }
+      ]
+    }
+  ],
+  "shared_modules": [
+    {
+      "scope": "后端公共件",
+      "node": "s_db",
+      "root": "root",
+      "base_dir": "E:\\000 【AI-项目】\\05_社媒运营\\content-ops-hub\\server",
+      "rel": "src/db/index.ts",
+      "exists": true,
+      "size_bytes": 42567,
+      "sha256": "511a88f2c095cdc9ab966d0a4196d68c80a5fd80a86eeb08e25b85d4f8f88c68",
+      "skipped_large": false
+    },
+    {
+      "scope": "前端 API 件",
+      "node": "s_lib",
+      "root": "root",
+      "base_dir": "E:\\000 【AI-项目】\\05_社媒运营\\content-ops-hub\\client",
+      "rel": "src/api/index.ts",
+      "exists": true,
+      "size_bytes": 56305,
+      "sha256": "e97e2e92c68bb7e23053dcac4e83efc552050b741750eb50b2a3bb6e475ca7d6",
+      "skipped_large": false
+    }
+  ],
+  "scheduler_state": {
+    "state_file": "E:\\000 【AI-项目】\\05_社媒运营\\content-ops-hub",
+    "exists": false,
+    "entries": {},
+    "note": null,
+    "script": "E:\\000 【AI-项目】\\05_社媒运营\\content-ops-hub\\server\\src\\services\\scheduler.service.ts",
+    "scheduler_script_exists": true
+  },
+  "code_counts": {
+    "by_language": {
+      "cjs": 5,
+      "mjs": 1,
+      "js": 7,
+      "ts": 110,
+      "py": 3
+    },
+    "templates": 39,
+    "scanned": 827,
+    "truncated": false
+  },
+  "skill_manifest": null,
+  "engineering": [],
+  "downstream": {
+    "llm": {
+      "label": "多 LLM 提供商链",
+      "status": "external_unknown",
+      "reason": "llm-service 经外部大模型，未配置健康探针，采集器不联网，不判定已连通。"
+    },
+    "tikhub": {
+      "label": "TikHub 社媒 API",
+      "status": "external_unknown",
+      "reason": "tikhub-client 调外部社媒数据 API，无配额/可达探针。"
+    },
+    "platform": {
+      "label": "小红书/YouTube 平台",
+      "status": "external_unknown",
+      "reason": "发布与登录经平台 Playwright/接口，未配置回执探针。"
+    }
+  },
+  "held_back": [
+    {
+      "node": "b_py",
+      "dir": "server/scripts/data/browser-data",
+      "root": "root",
+      "exists": true,
+      "py_count": 0,
+      "scanned": 2000,
+      "by_language": {},
+      "truncated": true,
+      "reason": "Playwright 浏览器 profile 与缓存，不纳入生产骨架。",
+      "status": "held_back"
+    },
+    {
+      "node": "b_py",
+      "dir": "server/src/services/__tests__",
+      "root": "root",
+      "exists": true,
+      "py_count": 0,
+      "scanned": 15,
+      "by_language": {
+        "ts": 15
+      },
+      "truncated": false,
+      "reason": "服务单测，不纳入生产架构。",
+      "status": "held_back"
+    }
+  ],
+  "boundaries": [
+    "本快照不替代运行日志、授权记录、复核结论或正式产物清单。",
+    "骨架节点职责、分组、边方向与坐标为人工评审结论，不由文件扫描反推。",
+    "下游运行态在缺少显式配置、健康探针或运行回执时保持 unknown / not_configured / unreachable，不回退旧状态冒充在线。",
+    "采集器不执行业务流程、不登录外部系统、不发起外部网络请求、不回写任何源文件。",
+    "人工复核人、复核日期、批准范围与告警解除依据只能来自复核记录或人工结论，不自动上线。"
+  ]
+}
+</script>
+<script>
+(function () {
+  var data = JSON.parse(document.getElementById('architecture-data').textContent);
+  var graph = data.graph, details = data.details || {};
+  var svg = document.getElementById('architecture-svg');
+  var NS = 'http://www.w3.org/2000/svg';
+  var nodeById = new Map(graph.nodes.map(function (n) { return [n.id, n]; }));
+
+  // ---- 层带聚类与避让通道（与 check_map.py 同构几何规则）----
+  var LAYER_GAP = 40;
+  function clusterBands(nodes) {
+    var order = nodes.slice().sort(function (a, b) { return a.y - b.y; });
+    var bands = [];
+    order.forEach(function (n) {
+      if (bands.length && Math.abs(n.y - bands[bands.length - 1].y) <= LAYER_GAP) {
+        bands[bands.length - 1].nodes.push(n);
+        bands[bands.length - 1].bottom = Math.max(bands[bands.length - 1].bottom, n.y + n.h);
+      } else {
+        bands.push({ y: n.y, bottom: n.y + n.h, nodes: [n] });
+      }
+    });
+    return bands;
+  }
+  function coveredIntervals(subset) {
+    var iv = subset.map(function (n) { return [n.x, n.x + n.w]; })
+      .sort(function (a, b) { return a[0] - b[0]; });
+    var m = [];
+    iv.forEach(function (p) {
+      var l = p[0], r = p[1];
+      if (m.length && l <= m[m.length - 1][1]) m[m.length - 1][1] = Math.max(m[m.length - 1][1], r);
+      else m.push([l, r]);
+    });
+    return m;
+  }
+  function nearestGap(x, merged, width) {
+    var gaps = [], prev = 0;
+    merged.forEach(function (p) { if (p[0] > prev) gaps.push([prev, p[0]]); prev = p[1]; });
+    if (prev < width) gaps.push([prev, width]);
+    if (!gaps.length) return x;
+    for (var i = 0; i < gaps.length; i++) { if (gaps[i][0] <= x && x <= gaps[i][1]) return x; }
+    var best = gaps[0], bd = Infinity;
+    gaps.forEach(function (g) { var d = Math.min(Math.abs(x - g[0]), Math.abs(x - g[1])); if (d < bd) { bd = d; best = g; } });
+    return best[0] + 6;
+  }
+  var bands = clusterBands(graph.nodes);
+  var mapWidth = Math.max.apply(null, graph.nodes.map(function (n) { return n.x + n.w; }).concat([1680]));
+
+  var KIND_LABEL = {trigger:'触发', entry:'入口脚本', core:'规则核心', guard:'防护门禁', output:'产物通知', shared:'公共层', boundary:'旁支边界'};
+  var state = { kind: 'all', query: '', selected: null, k: 1, tx: 0, ty: 0 };
+
+  function el(name, attrs) {
+    var e = document.createElementNS(NS, name);
+    for (var a in attrs) { if (attrs[a] != null) e.setAttribute(a, attrs[a]); }
+    return e;
+  }
+  function tint(hex) { return hex + '16'; }
+
+  var edgeGroup = el('g', {id:'edge-group'});
+  var nodeGroup = el('g', {id:'node-group'});
+  var stage = el('g', {id:'stage-group'});
+  stage.appendChild(edgeGroup);
+  stage.appendChild(nodeGroup);
+
+  // ---- 方向箭头标记 ----
+  var defs = el('defs', {});
+  function marker(id, fill) {
+    var m = el('marker', {id:id, viewBox:'0 0 10 10', refX:'8.5', refY:'5', markerWidth:'7', markerHeight:'7', orient:'auto-start-reverse'});
+    m.appendChild(el('path', {d:'M0,0 L10,5 L0,10 z', fill:fill}));
+    defs.appendChild(m);
+  }
+  marker('arrow-head', '#c2ccd8');
+  marker('arrow-head-active', '#5365ae');
+  svg.appendChild(defs);
+  svg.appendChild(stage);
+
+  // ---- 连线几何：同层走卡片下方通道；跨层边经层间空白带总线 + 间隙中转列避让中间卡片 ----
+  function edgeRoute(a, b) {
+    var dy = b.y - a.y;
+    var x1 = a.x + a.w / 2, x2 = b.x + b.w / 2;
+    if (Math.abs(dy) <= LAYER_GAP) {
+      var off = 18;
+      var oy1 = a.y + a.h + off, oy2 = b.y + b.h + off;
+      return { pts:[[x1,a.y+a.h],[x1,oy1],[x2,oy2],[x2,b.y+b.h]], labelX:(x1+x2)/2, labelY:(oy1+oy2)/2+12 };
+    }
+    var y1 = dy > 0 ? a.y + a.h : a.y;
+    var y2 = dy > 0 ? b.y : b.y + b.h;
+    var ia = bands.findIndex(function (bd) { return bd.nodes.indexOf(a) >= 0; });
+    var ib = bands.findIndex(function (bd) { return bd.nodes.indexOf(b) >= 0; });
+    var lo = Math.min(ia, ib), hi = Math.max(ia, ib);
+    var mid = [];
+    for (var k = lo + 1; k < hi; k++) mid = mid.concat(bands[k].nodes);
+
+    if (!mid.length) {
+      var my0 = (y1 + y2) / 2;
+      return { pts:[[x1,y1],[x1,my0],[x2,my0],[x2,y2]], labelX:(x1+x2)/2, labelY:my0-5 };
+    }
+    var merged = coveredIntervals(mid);
+    function covered(x) { return merged.some(function (p) { return p[0] < x && x < p[1]; }); }
+    var vx = null;
+    if (covered(x1) || covered(x2)) vx = nearestGap(covered(x1) ? x1 : x2, merged, mapWidth);
+    if (vx == null) {
+      var my1 = (y1 + y2) / 2;
+      return { pts:[[x1,y1],[x1,my1],[x2,my1],[x2,y2]], labelX:(x1+x2)/2, labelY:my1-5 };
+    }
+    var upper, lower;
+    if (dy > 0) {
+      upper = ia + 1 < bands.length ? (a.y + a.h + bands[ia + 1].y) / 2 : (y1 + y2) / 2;
+      lower = ib - 1 >= 0 ? (bands[ib - 1].bottom + b.y) / 2 : (y1 + y2) / 2;
+    } else {
+      upper = ib + 1 < bands.length ? (b.y + b.h + bands[ib + 1].y) / 2 : (y1 + y2) / 2;
+      lower = ia - 1 >= 0 ? (bands[ia - 1].bottom + a.y) / 2 : (y1 + y2) / 2;
+    }
+    var pts = [[x1,y1],[x1,upper],[vx,upper],[vx,lower],[x2,lower],[x2,y2]];
+    return { pts:pts, labelX:(x1+x2)/2, labelY:(upper+lower)/2 };
+  }
+
+  // ---- 渲染边 ----
+  graph.edges.forEach(function (edge, i) {
+    var a = nodeById.get(edge.from), b = nodeById.get(edge.to);
+    if (!a || !b) return;
+    var r = edgeRoute(a, b);
+    var g = el('g', {class:'link-group', 'data-edge': i});
+    var poly = el('polyline', {
+      points: r.pts.map(function (p) { return p[0] + ',' + p[1]; }).join(' '),
+      fill:'none', stroke:'#c2ccd8', 'stroke-width':1.6, 'stroke-linejoin':'round',
+      'marker-end':'url(#arrow-head)'
+    });
+    var label = el('text', {
+      x:r.labelX, y:r.labelY, 'text-anchor':'middle',
+      'font-size':10, fill:'#63758a'
+    });
+    label.textContent = edge.label || '';
+    g.appendChild(poly); g.appendChild(label);
+    g.dataset.from = edge.from; g.dataset.to = edge.to;
+    edgeGroup.appendChild(g);
+  });
+
+  // ---- 渲染节点 ----
+  graph.nodes.forEach(function (n) {
+    var g = el('g', {class:'node-group', 'data-id':n.id, tabindex:0, role:'button', 'aria-label':n.title});
+    g.style.setProperty('--node-accent', n.tone);
+    var shell = el('rect', {class:'card-shell', x:n.x, y:n.y, width:n.w, height:n.h, rx:10, ry:10, fill:tint(n.tone), stroke:n.tone, 'stroke-width':1.4});
+    g.appendChild(shell);
+    var title = el('text', {x:n.x + 14, y:n.y + 26, 'font-size':13, 'font-weight':600, fill:'#263d55'});
+    title.textContent = n.title;
+    g.appendChild(title);
+    var ref = el('text', {x:n.x + 14, y:n.y + 44, 'font-size':10, fill:n.tone, 'font-family':'Consolas, monospace'});
+    ref.textContent = n.ref;
+    g.appendChild(ref);
+    (n.lines || []).forEach(function (line, idx) {
+      var t = el('text', {x:n.x + 14, y:n.y + 64 + idx * 15, 'font-size':11, fill:'#52677e'});
+      t.textContent = line;
+      g.appendChild(t);
+    });
+    g.addEventListener('click', function () { selectNode(n.id); });
+    g.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); selectNode(n.id); } });
+    nodeGroup.appendChild(g);
+  });
+
+  // ---- 搜索索引 ----
+  var searchable = new Map();
+  graph.nodes.forEach(function (n) {
+    var d = details[n.id] || {};
+    var parts = [n.title, n.ref, (n.lines||[]).join(' '), (d.fields||[]).join(' '), (d.rules||[]).join(' ')].join(' ').toLowerCase();
+    searchable.set(n.id, parts);
+  });
+
+  function layerMatch(n) { return state.kind === 'all' || n.kind === state.kind; }
+  function queryMatch(n) { return !state.query || searchable.get(n.id).indexOf(state.query) >= 0; }
+  function visibleNodes() { return graph.nodes.filter(function (n) { return layerMatch(n) && queryMatch(n); }); }
+
+  function neighbors(id) {
+    var set = new Set([id]);
+    graph.edges.forEach(function (e) {
+      if (e.from === id) set.add(e.to);
+      if (e.to === id) set.add(e.from);
+    });
+    return set;
+  }
+
+  // ---- 显隐 / 高亮 ----
+  function applyView() {
+    var vis = new Set(visibleNodes().map(function (n) { return n.id; }));
+    var neigh = state.selected ? neighbors(state.selected) : null;
+    nodeGroup.querySelectorAll('.node-group').forEach(function (g) {
+      var id = g.dataset.id;
+      var show = vis.has(id);
+      var dim = !show || (neigh && !neigh.has(id));
+      g.classList.toggle('is-dimmed', dim);
+      g.classList.toggle('is-selected', id === state.selected);
+    });
+    edgeGroup.querySelectorAll('.link-group').forEach(function (g) {
+      var connected = state.selected && (g.dataset.from === state.selected || g.dataset.to === state.selected);
+      g.classList.toggle('is-connected', !!connected);
+      var pl = g.querySelector('polyline');
+      if (pl) pl.setAttribute('marker-end', connected ? 'url(#arrow-head-active)' : 'url(#arrow-head)');
+      var dim = !vis.has(g.dataset.from) || !vis.has(g.dataset.to);
+      g.classList.toggle('is-dimmed', dim);
+    });
+    var n = vis.length;
+    document.getElementById('view-status').textContent = state.query
+      ? ('筛选到 ' + n + ' 个节点') : (state.kind === 'all' ? '全部节点可见' : KIND_LABEL[state.kind] + ' · ' + n + ' 个节点');
+  }
+
+  // ---- 图层按钮 ----
+  document.getElementById('layer-bar').addEventListener('click', function (ev) {
+    var btn = ev.target.closest('button[data-kind]'); if (!btn) return;
+    state.kind = btn.dataset.kind;
+    document.querySelectorAll('#layer-bar button').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b === btn));
+    });
+    applyView();
+  });
+
+  // ---- 搜索 ----
+  var search = document.getElementById('module-search');
+  var results = document.getElementById('search-results');
+  function renderSearch() {
+    var q = state.query;
+    if (!q) { results.hidden = true; results.innerHTML = ''; return; }
+    var hits = visibleNodes().filter(function (n) { return searchable.get(n.id).indexOf(q) >= 0; });
+    results.innerHTML = '';
+    if (!hits.length) {
+      var p = document.createElement('p'); p.className = 'empty-search'; p.textContent = '无匹配节点';
+      results.appendChild(p); results.hidden = false; return;
+    }
+    hits.forEach(function (n) {
+      var b = document.createElement('button'); b.className = 'result-item';
+      var s = document.createElement('strong'); s.textContent = n.title;
+      var sm = document.createElement('small'); sm.textContent = n.ref;
+      b.appendChild(s); b.appendChild(sm);
+      b.addEventListener('click', function () { selectNode(n.id); results.hidden = true; search.value = ''; state.query = ''; });
+      results.appendChild(b);
+    });
+    results.hidden = false;
+  }
+  search.addEventListener('input', function () {
+    state.query = search.value.trim().toLowerCase();
+    applyView(); renderSearch();
+  });
+  document.getElementById('clear-search').addEventListener('click', function () {
+    search.value = ''; state.query = ''; results.hidden = true; applyView();
+  });
+
+  // ---- 详情面板 ----
+  var workspace = document.getElementById('workspace');
+  var inspector = document.getElementById('inspector');
+  function fillRelations(id) {
+    var box = document.getElementById('detail-relations');
+    box.innerHTML = '';
+    var rels = [];
+    graph.edges.forEach(function (e) {
+      if (e.from === id) rels.push({other:e.to, label:e.label});
+      if (e.to === id) rels.push({other:e.from, label:e.label});
+    });
+    if (!rels.length) { var p = document.createElement('p'); p.className = 'no-relations'; p.textContent = '无关联节点'; box.appendChild(p); return; }
+    rels.forEach(function (r) {
+      var other = nodeById.get(r.other); if (!other) return;
+      var b = document.createElement('button');
+      b.textContent = other.title + (r.label ? '（' + r.label + '）' : '');
+      b.addEventListener('click', function () { selectNode(r.other); });
+      box.appendChild(b);
+    });
+  }
+  function selectNode(id) {
+    var n = nodeById.get(id); if (!n) return;
+    state.selected = id;
+    var d = details[id] || {};
+    inspector.hidden = false;
+    workspace.classList.add('pane-open');
+    inspector.style.setProperty('--detail-tone', n.tone);
+    document.getElementById('detail-kind').textContent = KIND_LABEL[n.kind] || '';
+    document.getElementById('detail-title').textContent = n.title;
+    document.getElementById('detail-summary').textContent = d.summary || '';
+    var fields = document.getElementById('detail-fields');
+    fields.innerHTML = '';
+    (d.fields || []).forEach(function (f) { var c = document.createElement('code'); c.textContent = f; fields.appendChild(c); });
+    var rules = document.getElementById('detail-rules');
+    rules.innerHTML = '';
+    (d.rules || []).forEach(function (r) { var li = document.createElement('li'); li.textContent = r; rules.appendChild(li); });
+    fillRelations(id);
+    applyView();
+  }
+  function closeInspector() {
+    state.selected = null;
+    inspector.hidden = true;
+    workspace.classList.remove('pane-open');
+    applyView();
+  }
+  document.getElementById('close-inspector').addEventListener('click', closeInspector);
+
+  // ---- 平移 / 缩放 ----
+  function applyTransform() {
+    stage.setAttribute('transform', 'translate(' + state.tx + ',' + state.ty + ') scale(' + state.k + ')');
+    document.getElementById('zoom-value').textContent = Math.round(state.k * 100) + '%';
+  }
+  var canvas = document.getElementById('canvas');
+  var dragging = false, wasDrag = false, sx = 0, sy = 0, ox = 0, oy = 0;
+  canvas.addEventListener('mousedown', function (ev) {
+    if (ev.target.closest('.node-group')) return;
+    dragging = true; wasDrag = false; canvas.classList.add('dragging');
+    sx = ev.clientX; sy = ev.clientY; ox = state.tx; oy = state.ty;
+  });
+  window.addEventListener('mousemove', function (ev) {
+    if (!dragging) return;
+    if (Math.abs(ev.clientX - sx) > 4 || Math.abs(ev.clientY - sy) > 4) wasDrag = true;
+    state.tx = ox + (ev.clientX - sx); state.ty = oy + (ev.clientY - sy);
+    applyTransform();
+  });
+  window.addEventListener('mouseup', function (ev) {
+    if (dragging && !wasDrag && state.selected && ev.target) {
+      if (!ev.target.closest('.node-group') && !ev.target.closest('button') && !ev.target.closest('input')) {
+        closeInspector();
+      }
+    }
+    dragging = false; canvas.classList.remove('dragging');
+  });
+  canvas.addEventListener('wheel', function (ev) {
+    ev.preventDefault();
+    var rect = canvas.getBoundingClientRect();
+    var mx = ev.clientX - rect.left, my = ev.clientY - rect.top;
+    var factor = ev.deltaY < 0 ? 1.1 : 0.9;
+    var nk = Math.min(2.4, Math.max(0.4, state.k * factor));
+    state.tx = mx - (mx - state.tx) * (nk / state.k);
+    state.ty = my - (my - state.ty) * (nk / state.k);
+    state.k = nk; applyTransform();
+  }, {passive:false});
+  document.getElementById('zoom-in').addEventListener('click', function () { state.k = Math.min(2.4, state.k * 1.15); applyTransform(); });
+  document.getElementById('zoom-out').addEventListener('click', function () { state.k = Math.max(0.4, state.k * 0.87); applyTransform(); });
+  document.getElementById('zoom-reset').addEventListener('click', function () { state.k = 1; state.tx = 0; state.ty = 0; applyTransform(); });
+
+  // ---- 图例 ----
+  var legend = document.getElementById('legend');
+  Object.keys(KIND_LABEL).forEach(function (k) {
+    var span = document.createElement('span');
+    var sw = document.createElement('i'); sw.className = 'swatch';
+    var node = graph.nodes.find(function (n) { return n.kind === k; });
+    sw.style.background = node ? node.tone : '#999';
+    var t = document.createTextNode(KIND_LABEL[k]);
+    span.appendChild(sw); span.appendChild(t);
+    legend.appendChild(span);
+  });
+
+  // ---- 分层卡片总览（静态骨架，点击联动总图） ----
+  function renderGrouped() {
+    var grid = document.getElementById('grouped-grid');
+    if (!grid) return;
+    var cols = grid.querySelectorAll('.g-col');
+    cols.forEach(function (col) {
+      var kind = col.dataset.layer;
+      graph.nodes.filter(function (n) { return n.kind === kind; }).forEach(function (n) {
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'g-node-btn';
+        b.dataset.node = n.id; b.setAttribute('aria-label', n.title);
+        var t = document.createElement('div'); t.className = 'gt'; t.textContent = n.title;
+        var s = document.createElement('div'); s.className = 'gs'; s.textContent = n.ref;
+        b.appendChild(t); b.appendChild(s);
+        b.addEventListener('click', function () { selectNode(n.id); });
+        col.appendChild(b);
+      });
+    });
+  }
+
+  // ---- 主流程显式链（步骤联动总图） ----
+  function bindChain() {
+    document.querySelectorAll('.chain-flow .step[data-node]').forEach(function (step) {
+      var ids = (step.dataset.node || '').split(',').filter(Boolean);
+      var first = ids[0];
+      step.addEventListener('click', function () {
+        var target = ids.find(function (id) { return nodeById.has(id); }) || first;
+        if (target) selectNode(target);
+      });
+    });
+  }
+
+  // ---- 离线快照面板（仅本地 parse，无 fetch / 定时刷新） ----
+  var STATUS_TEXT = {
+    available: '可用', partial: '部分就位', missing: '缺失',
+    not_configured: '未配置探针', not_connected: '未连接',
+    external_unknown: '外部待核实', held_back: '暂缓专项'
+  };
+  function statusBadge(status) {
+    var cls = 'code';
+    if (status === 'partial') cls = 'report';
+    else if (status === 'missing' || status === 'external_unknown') cls = 'external';
+    else if (status === 'not_configured' || status === 'not_connected' || status === 'held_back') cls = 'off';
+    var b = document.createElement('span');
+    b.className = 'badge ' + cls;
+    b.textContent = STATUS_TEXT[status] || status || 'unknown';
+    return b;
+  }
+  function liText(label, badge) {
+    var li = document.createElement('li');
+    if (badge) { li.appendChild(badge); li.appendChild(document.createTextNode(' ')); }
+    li.appendChild(document.createTextNode(label));
+    return li;
+  }
+  function renderSnapshot() {
+    var box = document.getElementById('snapshot-panel');
+    var err = document.getElementById('snapshot-error');
+    var host = document.getElementById('architecture-snapshot');
+    var fail = function (msg) {
+      if (err) { err.hidden = false; err.textContent = msg; }
+      if (box) box.hidden = false;
+    };
+    if (!host) { fail('未找到内嵌快照块 architecture-snapshot；面板保留等待解析状态。'); return; }
+    var snap;
+    try { snap = JSON.parse(host.textContent); }
+    catch (ex) { fail('快照 JSON 解析失败：' + ex.message + '；不回退旧静态数字冒充新快照。'); return; }
+    if (err) err.hidden = true;
+    if (box) box.hidden = false;
+
+    var meta = document.getElementById('snapshot-meta');
+    if (meta) {
+      meta.textContent = '';
+      var v = document.createElement('div'); v.className = 'value';
+      v.textContent = snap.generated_at || '时间未知';
+      var m = document.createElement('code'); m.textContent = snap.mode || '未知模式';
+      meta.appendChild(v); meta.appendChild(m);
+    }
+
+    var scale = document.getElementById('snapshot-scale');
+    if (scale) {
+      scale.textContent = '';
+      var inter = snap.interpreter || {};
+      var v = document.createElement('div'); v.className = 'value';
+      v.textContent = (inter.exists ? '解释器 ' + (inter.version || '未知版本') : '解释器未就位');
+      scale.appendChild(v);
+      var deps = inter.deps || {};
+      Object.keys(deps).forEach(function (dep) {
+        var ok = deps[dep] === 'available';
+        var c = document.createElement('code');
+        c.style.marginRight = '6px';
+        c.textContent = dep + (ok ? ' ✓' : ' ✗');
+        c.style.color = ok ? '#287f72' : '#99613e';
+        scale.appendChild(c);
+      });
+    }
+
+    var sched = document.getElementById('snapshot-sched');
+    if (sched) {
+      sched.textContent = '';
+      var entries = (snap.scheduler_state || {}).entries || {};
+      Object.keys(entries).forEach(function (name) {
+        var e = entries[name];
+        var li = liText(e.label + '：' + (e.last_run || '无时间戳（不判定在线）'));
+        sched.appendChild(li);
+      });
+      if ((snap.scheduler_state || {}).note) {
+        var note = document.createElement('div'); note.className = 'value';
+        note.style.color = '#926c32'; note.textContent = snap.scheduler_state.note;
+        sched.appendChild(note);
+      }
+    }
+
+    var boundary = document.getElementById('snapshot-boundary');
+    if (boundary) {
+      boundary.textContent = '';
+      (snap.boundaries || []).slice(0, 2).forEach(function (b) {
+        var d = document.createElement('div'); d.className = 'value'; d.textContent = b;
+        boundary.appendChild(d);
+      });
+    }
+
+    var entriesBox = document.getElementById('snapshot-entries');
+    if (entriesBox) {
+      entriesBox.textContent = '';
+      (snap.entry_scripts || []).forEach(function (en) {
+        var present = (en.files || []).filter(function (f) { return f.exists; }).length;
+        var total = (en.files || []).length;
+        var li = liText(en.label + '（' + present + '/' + total + ' 文件）', statusBadge(en.status));
+        entriesBox.appendChild(li);
+      });
+    }
+
+    var downBox = document.getElementById('snapshot-downstream');
+    if (downBox) {
+      downBox.textContent = '';
+      var labelMap = {};
+      Object.keys(snap.downstream || {}).forEach(function (key) {
+        var d = snap.downstream[key];
+        var li = document.createElement('li');
+        li.appendChild(statusBadge(d.status));
+        li.appendChild(document.createTextNode(' ' + (labelMap[key] || d.label || key) + '：' + (d.reason || '')));
+        downBox.appendChild(li);
+      });
+    }
+
+    var heldBox = document.getElementById('snapshot-held');
+    if (heldBox) {
+      heldBox.textContent = '';
+      (snap.held_back || []).forEach(function (h) {
+        var li = liText(h.dir + '（' + h.py_count + ' 个脚本）：' + h.reason, statusBadge(h.status));
+        heldBox.appendChild(li);
+      });
+    }
+  }
+
+  renderGrouped();
+  bindChain();
+  renderSnapshot();
+
+  applyView();
+  applyTransform();
+})();
+</script>
+</body>
+</html>
