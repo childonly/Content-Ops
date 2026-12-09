@@ -3,7 +3,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { backupSqliteDatabase, addAnalyticsProvenance } from '../../db/safety';
+import { backupSqliteDatabase, addAnalyticsProvenance, rotatePreMigrateBackups } from '../../db/safety';
 const roots: string[] = [];
 afterEach(() => { for (const dir of roots.splice(0)) fs.rmSync(dir, { recursive: true, force: true }); });
 describe('migration safety', () => {
@@ -25,5 +25,23 @@ describe('migration safety', () => {
     const db = new Database(':memory:'); db.exec('CREATE TABLE analytics(id INTEGER PRIMARY KEY, views INTEGER); INSERT INTO analytics VALUES(7,23)');
     addAnalyticsProvenance(db); addAnalyticsProvenance(db);
     expect(db.prepare('SELECT id, views, source_type FROM analytics').get()).toEqual({ id: 7, views: 23, source_type: 'unknown' }); db.close();
+  });
+  it('keeps the newest three pre-migrate files and never touches the live db', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'coh-rotate-test-')); roots.push(dir);
+    const live = path.join(dir, 'content-ops-hub.db');
+    fs.writeFileSync(live, 'live');
+    for (const stamp of ['100', '200', '300', '400', '500']) {
+      fs.writeFileSync(`${live}.pre-migrate-${stamp}`, stamp);
+    }
+    const removed = rotatePreMigrateBackups(live, 3);
+    expect(removed.map((p) => path.basename(p)).sort()).toEqual([
+      'content-ops-hub.db.pre-migrate-100',
+      'content-ops-hub.db.pre-migrate-200',
+    ]);
+    expect(fs.existsSync(live)).toBe(true);
+    expect(fs.existsSync(`${live}.pre-migrate-500`)).toBe(true);
+    expect(fs.existsSync(`${live}.pre-migrate-400`)).toBe(true);
+    expect(fs.existsSync(`${live}.pre-migrate-300`)).toBe(true);
+    expect(fs.existsSync(`${live}.pre-migrate-100`)).toBe(false);
   });
 });

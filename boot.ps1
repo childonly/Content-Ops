@@ -1,5 +1,5 @@
 # Content Ops Hub startup script
-$workDir = 'e:\000 【AI-项目】\Trae_work\content-ops-hub'
+$workDir = 'e:\000 【AI-项目】\04_其他应用\Trae_work\content-ops-hub'
 Set-Location $workDir
 $logFile = "$env:USERPROFILE\.pm2\startup.log"
 "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') Starting..." | Add-Content $logFile -Encoding utf8

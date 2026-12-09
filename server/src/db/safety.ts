@@ -1,4 +1,42 @@
+import fs from 'fs';
+import path from 'path';
 import type Database from 'better-sqlite3';
+
+/** Newest pre-migrate snapshots to keep. Older copies are deleted after a successful backup. */
+export const PRE_MIGRATE_KEEP_COUNT = 3;
+
+/**
+ * Bump this when adding a schema change that needs a new on-disk snapshot.
+ * initDb only writes a pre-migrate file when SQLite user_version is lower than this.
+ */
+export const SCHEMA_USER_VERSION = 1;
+
+function isOnDiskSqlitePath(dbPath: string): boolean {
+  return Boolean(dbPath) && dbPath !== ':memory:';
+}
+
+/** Keep the newest `keep` `{db}.pre-migrate-*` files; delete the rest. Never touches the live db. */
+export function rotatePreMigrateBackups(dbPath: string, keep: number = PRE_MIGRATE_KEEP_COUNT): string[] {
+  if (!isOnDiskSqlitePath(dbPath) || keep < 1) return [];
+  const dir = path.dirname(dbPath);
+  const prefix = `${path.basename(dbPath)}.pre-migrate-`;
+  if (!fs.existsSync(dir)) return [];
+  const ranked = fs.readdirSync(dir)
+    .filter((name) => name.startsWith(prefix) && !name.endsWith('-wal') && !name.endsWith('-shm'))
+    .map((name) => {
+      const full = path.join(dir, name);
+      const stamp = Number(name.slice(prefix.length));
+      const mtime = fs.statSync(full).mtimeMs;
+      return { full, stamp: Number.isFinite(stamp) ? stamp : 0, mtime };
+    })
+    .sort((a, b) => (b.stamp - a.stamp) || (b.mtime - a.mtime));
+  const removed: string[] = [];
+  for (const extra of ranked.slice(keep)) {
+    fs.unlinkSync(extra.full);
+    removed.push(extra.full);
+  }
+  return removed;
+}
 
 /** VACUUM INTO takes a consistent SQLite snapshot, including committed WAL pages. */
 export function backupSqliteDatabase(db: Database.Database, destination: string): void {

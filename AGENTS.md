@@ -14,6 +14,7 @@
 - 项目规则（技术栈/代码规范/Pipeline）：`.trae/rules/project-rules.md`
 - 变更历史（历史证据）：`CHANGELOG.md`
 - 项目自述与启动：`README.md`
+- 数据保护（含 pre-migrate 最多 3 份、禁止每次启动备份）：`DATA_PROTECTION_RULES.md`
 
 ## 1. 所有窗口共同维护规矩（强制）
 
@@ -27,6 +28,7 @@
 8. **台账更新不扩大产品代码修改权限**。
 9. **未执行的测试不得写 PASS**；模块不因个别定向测试 PASS 视为整仓全绿。
 10. **关闭条件**：整个 Task ID 满足销项条件才可 CLOSED；完成时间仅 CLOSED 时填写。
+11. **数据库备份不得随启动膨胀**：禁止在 `initDb` 无条件 `VACUUM INTO`；`pre-migrate` 最多 3 份；schema 变更必须先提高 `SCHEMA_USER_VERSION`。细则见 `DATA_PROTECTION_RULES.md`。
 
 ## 2. 状态口径
 
@@ -51,3 +53,8 @@
 [DEVELOPMENT-LEDGER.md](computer://E:\000 【AI-项目】\Trae_work\content-ops-hub\docs\DEVELOPMENT-LEDGER.md)
 ```
 远程工具使用相对路径：`[DEVELOPMENT-LEDGER.md](docs/DEVELOPMENT-LEDGER.md)`
+
+## 架构关系图
+
+- **流程与代码关系图**：`docs/content-ops-hub-architecture-map.html`（图层筛选、搜索、节点详情、离线快照；静态拓扑人工维护，可采集项由 `docs/architecture-tools/` 刷新）。
+- 采集配置与只读快照：`docs/architecture-tools/`。
